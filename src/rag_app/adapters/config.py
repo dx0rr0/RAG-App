@@ -52,8 +52,8 @@ class Settings:
     # Public demo: chat only over a prebuilt library, with usage limits.
     demo_mode: bool = False
     demo_questions_per_ip_per_hour: int = 10
-    demo_questions_per_day: int = 300
-    demo_usd_per_day: float = 0.50
+    demo_questions_per_day: int = 30
+    demo_usd_per_day: float = 0.20
 
 
 def get_settings():

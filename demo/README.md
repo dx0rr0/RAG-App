@@ -4,7 +4,7 @@ The demo is the same app with `RAG_DEMO_MODE=1`:
 
 - The library is read-only: adding channels, refreshing them and approving transcriptions return 403, and the background worker does not start.
 - Chat always checks faithfulness and never uses Jev (it is paid per query).
-- Each visitor gets 10 questions per hour, and the whole demo gets 300 questions and $0.50 a day (`RAG_DEMO_PER_IP_HOUR`, `RAG_DEMO_PER_DAY`, `RAG_DEMO_USD_PER_DAY`). The counters live in memory; the real backstop is the credit limit on the demo's OpenRouter key.
+- Each visitor gets 10 questions per hour, and the whole demo gets 30 questions and $0.20 a day (`RAG_DEMO_PER_IP_HOUR`, `RAG_DEMO_PER_DAY`, `RAG_DEMO_USD_PER_DAY`). The counters live in memory; the real backstop is the credit limit on the demo's OpenRouter key.
 
 ## The library
 
