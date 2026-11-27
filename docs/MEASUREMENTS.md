@@ -352,3 +352,12 @@ La batería es un fixture mecánico pequeño, no una estimación de calidad sem�
 - `make check`: suite **25/25** y benchmark determinista completados; Recall@3/MRR/nDCG@3 se mantienen en BM25 `1.0000/1.0000/1.0000`, vector `1.0000/0.8333/0.7936`, RRF `1.0000/1.0000/0.9907`, reranker stub `1.0000/1.0000/1.0000`.
 - Arranqué `make serve` con una SQLite temporal vacía: Uvicorn escuchó en `127.0.0.1:8000`; `/health`, `/docs` y `/openapi.json` devolvieron HTTP 200. El proceso se detuvo tras la comprobación.
 - No se llamó a OpenRouter ni a YouTube; validación de Make y smoke test web: **$0** de coste de API.
+
+## 2026-11-28 — Revisar en vez de ocultar una respuesta rechazada
+
+- Problema: en la demo pública, la pregunta de ejemplo de Cloudflare a veces mostraba «The answer could not be confirmed against the sources». En local, con una copia de la base de datos de la demo, se rechazó en **2 de 10** ejecuciones, aunque el check ya se repetía dos veces.
+- Causa: el verificador acertaba. El generador añadía matices que la charla no dice (modelos «más pequeños», una relación causal con la latencia). Repetir el check sobre la misma respuesta no lo arregla.
+- Cambio: si el check falla, la respuesta se regenera una vez con la razón del rechazo en el prompt de sistema y se vuelve a comprobar. La pregunta sigue siendo el último mensaje, para que la respuesta salga en su idioma. Si vuelve a fallar, se oculta como antes. El prompt de generación prohíbe además añadir adjetivos, cifras, causas o conclusiones que las fuentes no digan.
+- Medición (gpt-6-luna, reasoning low, BD de la demo): Cloudflare **10/10** respuestas mostradas en la ejecución final (3 revisadas, todas en inglés). Las otras dos preguntas de ejemplo: **3/3 y 3/3**, sin revisión. Con rechazo forzado en el primer check, el idioma de la revisión fue correcto en **7/7** (5 en inglés, 2 en español). Coste medio: unos **0,0004 $** por pregunta.
+- Suite: **32/32**. Las tres pruebas nuevas cubren la revisión con la razón del checker, la respuesta que sigue fallando tras revisar y la revisión con citas inexistentes.
+- Límite: son pocas ejecuciones y sobre un solo corpus. Un rechazo legítimo puede seguir ocultando la respuesta.

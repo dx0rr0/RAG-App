@@ -62,7 +62,7 @@ There are no local LLM, ASR, embedding, Whisper, or model-weight downloads.
 - Jev is off by default and has a `$0.001` estimated per-query cap.
 - The transcription model, its price per second and the language can be changed with `RAG_TRANSCRIPTION_MODEL`, `RAG_ASR_USD_PER_SECOND` and `RAG_TRANSCRIPTION_LANGUAGE` (`auto` lets the provider detect it). Timestamps need a model that returns segments.
 - `scripts/ingest_local_audio.py` indexes audio files you already have: YouTube videos (`--youtube-channel`) or any other recording (`--collection`). It prints the key's real spend before and after.
-- A rejected faithfulness check is repeated once before the answer is hidden, because the checker samples; an answer is shown only after a pass.
+- A rejected answer is not hidden straight away: it is rewritten once with the checker's reason (in the question's language) and checked again. It is shown only after a pass. Most rejections are real overreach, such as an adjective or a causal link the talk never states.
 - Cost estimates are estimates. OpenRouter may report actual costs for chat and embeddings; if it does not, the app shows that the cost is unavailable instead of displaying `$0`.
 
 OpenRouter receives the audio, queries, or transcript chunks needed for the requested operation and charges your account. No real provider calls are made by the local test suite or retrieval benchmark.

@@ -151,20 +151,51 @@ class StoreAndServiceTests(unittest.TestCase):
         self.assertEqual(result["sources"][0]["timestamp_seconds"], 11)
         self.assertEqual(self.ai.complete_calls, 2)
 
-    def test_chat_checks_faithfulness_twice_before_hiding_an_answer(self):
+    def _index_one_chunk(self):
         _, videos = self.add_video()
         self.store.upsert_videos(videos)
         self.store.save_transcript_and_chunks("video-1", "La insulina ayuda.", "es", [
             {"chunk_index": 0, "content": "La insulina ayuda a regular la glucosa.", "timestamp_seconds": 11}
         ])
         self.store.save_embeddings([self.store.unembedded_chunks("video-1")[0]["id"]], [[1.0, 0.0]])
-        verdicts = iter(['{"faithful": false, "reason": "x"}', '{"faithful": true, "reason": "ok"}'])
-        plain_complete = self.ai.complete
-        self.ai.complete = lambda messages, max_tokens=512, json_mode=False, purpose="chat": (
-            {"text": next(verdicts), "cost_usd": 0.00001} if json_mode else plain_complete(messages, max_tokens))
+
+    def _script_ai(self, answers, verdicts):
+        answers, verdicts, calls = iter(answers), iter(verdicts), []
+        def complete(messages, max_tokens=512, json_mode=False, purpose="chat"):
+            calls.append(messages)
+            return {"text": next(verdicts) if json_mode else next(answers), "cost_usd": 0.00001}
+        self.ai.complete = complete
+        return calls
+
+    def test_chat_revises_a_rejected_answer_with_the_checker_reason(self):
+        self._index_one_chunk()
+        calls = self._script_ai(
+            ["La insulina pequeña ayuda a regular la glucosa [S1].", "La insulina ayuda a regular la glucosa [S1]."],
+            ['{"faithful": false, "reason": "las fuentes no dicen pequeña"}', '{"faithful": true, "reason": "ok"}'])
         result = ChatService(self.store, self.ai, self.settings).ask("¿Qué hace la insulina?")
         self.assertTrue(result["verified"])
-        self.assertIn("[S1]", result["answer"])
+        self.assertEqual(result["answer"], "La insulina ayuda a regular la glucosa [S1].")
+        self.assertEqual(result["sources"][0]["id"], "S1")
+        self.assertIn("las fuentes no dicen pequeña", calls[2][0]["content"])
+        self.assertEqual(calls[2][-1]["content"], "¿Qué hace la insulina?")
+        self.assertEqual(len(calls), 4)
+        self.assertAlmostEqual(result["cost_usd"], 0.000001 + 4 * 0.00001)
+
+    def test_chat_hides_an_answer_that_still_fails_after_revision(self):
+        self._index_one_chunk()
+        self._script_ai(["Afirmación sin respaldo [S1].", "Otra afirmación sin respaldo [S1]."],
+                        ['{"faithful": false, "reason": "x"}', '{"faithful": false, "reason": "y"}'])
+        result = ChatService(self.store, self.ai, self.settings).ask("¿Qué hace la insulina?")
+        self.assertFalse(result["verified"])
+        self.assertIn("could not be confirmed", result["answer"])
+        self.assertEqual(result["sources"], [])
+
+    def test_chat_keeps_the_rejection_when_the_revision_cites_unknown_sources(self):
+        self._index_one_chunk()
+        calls = self._script_ai(["Afirmación [S1].", "Revisada [S9]."], ['{"faithful": false, "reason": "x"}'])
+        result = ChatService(self.store, self.ai, self.settings).ask("¿Qué hace la insulina?")
+        self.assertFalse(result["verified"])
+        self.assertEqual(len(calls), 3)
 
     def test_chat_abstains_on_empty_library_without_generation(self):
         result = ChatService(self.store, self.ai, self.settings).ask("¿Qué contiene el vídeo?")
