@@ -46,10 +46,11 @@ class IngestionService:
             if not video.get("transcript"):
                 with tempfile.TemporaryDirectory(prefix="rag-app-") as temporary_dir:
                     audio = self.media.download_audio(video["url"], Path(temporary_dir))
-                    result = self.ai.transcribe(audio, language="es", duration_seconds=video["duration_seconds"])
+                    language = getattr(self.settings, "transcription_language", "es")
+                    result = self.ai.transcribe(audio, language=language, duration_seconds=video["duration_seconds"])
                 actual_cost += float(result.get("cost_usd") or self.estimate_video(video))
                 chunks = transcript_chunks(result, self.settings.chunk_size, self.settings.chunk_overlap)
-                self.store.save_transcript_and_chunks(video_id, result["text"], "es", chunks)
+                self.store.save_transcript_and_chunks(video_id, result["text"], result.get("language") or language or "auto", chunks)
                 self.store.add_job_cost(job["id"], actual_cost)
             while True:
                 unembedded = self.store.unembedded_chunks(video_id, limit=32)

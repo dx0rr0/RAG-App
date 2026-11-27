@@ -34,7 +34,8 @@ def _segments_from_transcript(result, max_chars=800, overlap=80):
                 tail = previous[-overlap:]
                 current = [tail]
                 current_length = len(tail)
-                current_start = previous_start
+                # The overlap is only a few words, so the chunk starts where this segment does.
+                current_start = start if start is not None else previous_start
         if not current:
             current_start = start
         if len(text) > max_chars:

@@ -4,6 +4,8 @@
 
 Video RAG is a local web app and MCP server for discovering channel videos, explicitly approving transcription jobs, and chatting with source-cited transcripts. Application data lives in SQLite; all transcription, embedding, and chat inference runs remotely through OpenRouter.
 
+**Live demo:** three AI Engineer talks, read-only, with usage limits. How it is built and deployed: [demo/README.md](demo/README.md).
+
 ## Features
 
 - Save YouTube channels and refresh their video catalogs without starting transcription.
@@ -55,8 +57,11 @@ There are no local LLM, ASR, embedding, Whisper, or model-weight downloads.
 - The default estimated transcription cap is **$0.10 per approved batch**. The fallback estimate is `$0.000003` per audio second; set `RAG_MAX_BATCH_USD` lower if desired. Batches over the cap are rejected before jobs are queued.
 - Failed provider calls are not automatically retried. Saved transcripts and embeddings are reused after explicit reapproval.
 - Audio is downloaded to a temporary directory, sent to the remote transcription provider, and removed afterward.
-- Chat output is capped at 384 tokens. The optional faithfulness check is another model request; the web UI discloses it.
+- Chat output is capped at 1,024 tokens and the faithfulness check at 512 (reasoning tokens count against both). The optional faithfulness check is another model request; the web UI discloses it.
 - Jev is off by default and has a `$0.001` estimated per-query cap.
+- The transcription model, its price per second and the language can be changed with `RAG_TRANSCRIPTION_MODEL`, `RAG_ASR_USD_PER_SECOND` and `RAG_TRANSCRIPTION_LANGUAGE` (`auto` lets the provider detect it). Timestamps need a model that returns segments.
+- `scripts/ingest_local_audio.py` indexes videos from audio files you already have, and prints the key's real spend before and after.
+- A rejected faithfulness check is repeated once before the answer is hidden, because the checker samples; an answer is shown only after a pass.
 - Cost estimates are estimates. OpenRouter may report actual costs for chat and embeddings; if it does not, the app shows that the cost is unavailable instead of displaying `$0`.
 
 OpenRouter receives the audio, queries, or transcript chunks needed for the requested operation and charges your account. No real provider calls are made by the local test suite or retrieval benchmark.

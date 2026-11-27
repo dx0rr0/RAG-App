@@ -16,6 +16,7 @@ from rag_app.application.chat import ChatService
 from rag_app.application.ingestion import IngestionService
 from rag_app.application.worker import BackgroundWorker
 from rag_app.domain.errors import ApplicationError
+from rag_app.presentation.demo import DemoLimiter, client_ip
 
 
 PRESENTATION_DIR = Path(__file__).resolve().parent
@@ -48,6 +49,14 @@ def create_app(settings=None, start_worker=True):
     ingestion = IngestionService(store, youtube, ai, settings)
     chat = ChatService(store, ai, settings)
     worker = BackgroundWorker(ingestion)
+    demo = settings.demo_mode
+    limiter = DemoLimiter(settings.demo_questions_per_ip_per_hour, settings.demo_questions_per_day,
+                          settings.demo_usd_per_day) if demo else None
+    start_worker = start_worker and not demo
+
+    def library_is_editable():
+        if demo:
+            raise HTTPException(status_code=403, detail="The demo library is read-only.")
 
     @asynccontextmanager
     async def lifespan(_app):
@@ -70,21 +79,25 @@ def create_app(settings=None, start_worker=True):
 
     @app.get("/", response_class=HTMLResponse)
     async def home(request: Request):
-        return templates.TemplateResponse(request, "index.html", {"max_batch_usd": settings.max_transcription_batch_usd})
+        return templates.TemplateResponse(request, "index.html", {"max_batch_usd": settings.max_transcription_batch_usd,
+                                                                  "demo": demo, "limiter": limiter})
 
     @app.get("/api/state")
     async def state():
         channels = store.list_channels()
         return {"channels": [{**channel, "videos": store.list_videos(channel["id"])} for channel in channels],
-                "jobs": store.list_jobs(50), "max_batch_usd": settings.max_transcription_batch_usd}
+                "jobs": [] if demo else store.list_jobs(50), "max_batch_usd": settings.max_transcription_batch_usd,
+                "demo": demo}
 
     @app.post("/api/channels")
     async def add_channel(payload: AddChannelRequest):
+        library_is_editable()
         channel, videos = catalog.add_channel(payload.url)
         return {"channel": channel, "videos": videos}
 
     @app.post("/api/channels/{channel_id}/refresh")
     async def refresh_channel(channel_id: str):
+        library_is_editable()
         try:
             channel, videos = catalog.refresh_channel(channel_id)
             return {"channel": channel, "videos": videos}
@@ -93,6 +106,7 @@ def create_app(settings=None, start_worker=True):
 
     @app.post("/api/ingestion/approve")
     async def approve(payload: ApproveRequest):
+        library_is_editable()
         return ingestion.approve(payload.video_ids)
 
     @app.get("/api/jobs")
@@ -100,7 +114,16 @@ def create_app(settings=None, start_worker=True):
         return {"jobs": store.list_jobs(100)}
 
     @app.post("/api/chat")
-    async def ask(payload: ChatRequest):
+    def ask(payload: ChatRequest, request: Request):  # sync: FastAPI runs it in a thread pool
+        if demo:
+            refusal = limiter.check(client_ip(request))
+            if refusal:
+                raise HTTPException(status_code=429, detail=refusal)
+            # Jev is paid per query; the demo always verifies faithfulness.
+            result = chat.ask(payload.question, payload.conversation_id, payload.channel_ids,
+                              payload.video_ids, False, True)
+            limiter.record_cost(result.get("cost_usd"))
+            return result
         return chat.ask(payload.question, payload.conversation_id, payload.channel_ids,
                         payload.video_ids, payload.use_jev, payload.verify_faithfulness)
 
@@ -117,7 +140,10 @@ def create_app(settings=None, start_worker=True):
 
 def run():
     import uvicorn
-    uvicorn.run(create_app(), host="127.0.0.1", port=8000, reload=False)
+    import os
+    # Hosting platforms set HOST/PORT; locally the server stays on localhost.
+    uvicorn.run(create_app(), host=os.environ.get("HOST", "127.0.0.1"),
+                port=int(os.environ.get("PORT", "8000")), reload=False)
 
 
 if __name__ == "__main__":

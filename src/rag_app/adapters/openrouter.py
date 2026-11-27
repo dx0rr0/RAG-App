@@ -104,12 +104,16 @@ class OpenRouterAdapter:
                 "data": base64.b64encode(path.read_bytes()).decode("ascii"),
                 "format": audio_format,
             },
-            "language": language,
+            # Segment timestamps let answers link to the moment in the video.
+            "response_format": "verbose_json",
+            "timestamp_granularities": ["segment"],
         }
+        if language:
+            payload["language"] = language
         response = self._post_json(API_ROOT + "/audio/transcriptions", payload, timeout=180)
         transcript = str(response.get("text") or "").strip()
         if not transcript:
-            raise ProviderError("Qwen ASR devolvió una transcripción vacía.")
+            raise ProviderError("El modelo de transcripción devolvió un texto vacío.")
         cost = _reported_cost(response)
         cost_is_estimate = cost is None and duration_seconds is not None
         if cost_is_estimate:
@@ -118,6 +122,7 @@ class OpenRouterAdapter:
         return {
             "text": transcript,
             "segments": segments if isinstance(segments, list) else [],
+            "language": response.get("language"),
             "cost_usd": cost,
             "cost_is_estimate": cost_is_estimate,
             "usage": response.get("usage") or {},

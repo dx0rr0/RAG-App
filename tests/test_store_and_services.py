@@ -94,6 +94,15 @@ class StoreAndServiceTests(unittest.TestCase):
             service.approve(["video-1"])
         self.assertEqual(self.store.list_jobs(), [])
 
+    def test_later_chunks_start_at_their_own_segment(self):
+        segments = [{"start": 30 * i, "text": f"segment {i} " + "word " * 40} for i in range(6)]
+        chunks = transcript_chunks({"text": "", "segments": segments}, max_chars=400, overlap=40)
+        starts = [chunk["timestamp_seconds"] for chunk in chunks]
+        self.assertGreater(len(chunks), 2)
+        self.assertEqual(starts[0], 0)
+        self.assertEqual(starts, sorted(starts))
+        self.assertGreater(starts[-1], 0)
+
     def test_audio_segments_keep_source_timestamps(self):
         chunks = transcript_chunks({"text": "hola", "segments": [
             {"start": 12.8, "text": "Primera parte."}, {"start": 16, "text": "Segunda parte."}
@@ -141,6 +150,21 @@ class StoreAndServiceTests(unittest.TestCase):
         self.assertTrue(result["verified"])
         self.assertEqual(result["sources"][0]["timestamp_seconds"], 11)
         self.assertEqual(self.ai.complete_calls, 2)
+
+    def test_chat_checks_faithfulness_twice_before_hiding_an_answer(self):
+        _, videos = self.add_video()
+        self.store.upsert_videos(videos)
+        self.store.save_transcript_and_chunks("video-1", "La insulina ayuda.", "es", [
+            {"chunk_index": 0, "content": "La insulina ayuda a regular la glucosa.", "timestamp_seconds": 11}
+        ])
+        self.store.save_embeddings([self.store.unembedded_chunks("video-1")[0]["id"]], [[1.0, 0.0]])
+        verdicts = iter(['{"faithful": false, "reason": "x"}', '{"faithful": true, "reason": "ok"}'])
+        plain_complete = self.ai.complete
+        self.ai.complete = lambda messages, max_tokens=512, json_mode=False, purpose="chat": (
+            {"text": next(verdicts), "cost_usd": 0.00001} if json_mode else plain_complete(messages, max_tokens))
+        result = ChatService(self.store, self.ai, self.settings).ask("¿Qué hace la insulina?")
+        self.assertTrue(result["verified"])
+        self.assertIn("[S1]", result["answer"])
 
     def test_chat_abstains_on_empty_library_without_generation(self):
         result = ChatService(self.store, self.ai, self.settings).ask("¿Qué contiene el vídeo?")
