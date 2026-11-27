@@ -3,3 +3,4 @@
 a.video-item{color:inherit;text-decoration:none}a.video-item:hover strong{color:var(--green)}
 [hidden]{display:none!important}
 .layout>*{min-width:0}@media(max-width:600px){.chat-heading{flex-wrap:wrap}}
+.sources span{font-size:10px;color:#92dbb6;background:#10271c;border:1px solid #274c35;border-radius:20px;padding:5px 8px}

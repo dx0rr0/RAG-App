@@ -20,12 +20,12 @@
       {% if demo %}
       <section class="demo-box">
         <p class="eyebrow">ABOUT THIS DEMO</p>
-        <h1>Ask three AI Engineer talks</h1>
-        <p class="demo-text">The three latest talks from the <a href="https://www.youtube.com/@aiDotEngineer" target="_blank" rel="noopener noreferrer">AI Engineer</a> channel are transcribed and indexed. Answers come only from what the speakers said, cite the exact minute, and say so when the talks don't cover a question.</p>
+        <h1>Ask the AI Engineer talks</h1>
+        <p class="demo-text">Video RAG turns any YouTube channel, podcast or audio recording into a library you can question. This demo indexes recent talks from the <a href="https://www.youtube.com/@aiDotEngineer" target="_blank" rel="noopener noreferrer">AI Engineer</a> channel. Answers come only from what the speakers said, cite the exact minute, and say so when the talks don't cover a question.</p>
         <ul class="demo-facts">
           <li><strong>Retrieval:</strong> BM25 + BGE-M3 embeddings, fused with RRF</li>
           <li><strong>Grounding:</strong> every claim cites a source; citations are validated and a second model call checks faithfulness</li>
-          <li><strong>Read-only:</strong> adding channels and transcribing are turned off here</li>
+          <li><strong>Read-only:</strong> adding channels or recordings and transcribing are turned off here</li>
           <li><strong>Limits:</strong> {{ limiter.per_ip_per_hour }} questions per hour per visitor</li>
         </ul>
       </section>

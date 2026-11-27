@@ -1,14 +1,15 @@
 # Video RAG
 
-**Build a searchable library from YouTube channels and ask grounded questions across their videos.**
+**Turn YouTube channels, podcasts or any audio recording into a library you can question, with answers that cite the exact minute.**
 
 Video RAG is a local web app and MCP server for discovering channel videos, explicitly approving transcription jobs, and chatting with source-cited transcripts. Application data lives in SQLite; all transcription, embedding, and chat inference runs remotely through OpenRouter.
 
-**Live demo: <https://video-rag-demo.onrender.com>** (three AI Engineer talks, read-only, with usage limits; the free host sleeps when idle, so the first load can take up to a minute). How it is built and deployed: [demo/README.md](demo/README.md).
+**Live demo: <https://video-rag-demo.onrender.com>** (talks from the AI Engineer channel, read-only, with usage limits; the free host sleeps when idle, so the first load can take up to a minute). How it is built and deployed: [demo/README.md](demo/README.md).
 
 ## Features
 
 - Save YouTube channels and refresh their video catalogs without starting transcription.
+- Index audio you already have (podcast episodes, lectures, meetings) with `scripts/ingest_local_audio.py --collection`.
 - Select videos and approve transcription batches only after reviewing the estimated cost.
 - Search transcripts with hybrid BM25 and BGE-M3 retrieval, combined using reciprocal rank fusion (RRF).
 - Ask questions with video links, timestamps, citation checks, and abstention when evidence is insufficient.
@@ -60,7 +61,7 @@ There are no local LLM, ASR, embedding, Whisper, or model-weight downloads.
 - Chat output is capped at 1,024 tokens and the faithfulness check at 512 (reasoning tokens count against both). The optional faithfulness check is another model request; the web UI discloses it.
 - Jev is off by default and has a `$0.001` estimated per-query cap.
 - The transcription model, its price per second and the language can be changed with `RAG_TRANSCRIPTION_MODEL`, `RAG_ASR_USD_PER_SECOND` and `RAG_TRANSCRIPTION_LANGUAGE` (`auto` lets the provider detect it). Timestamps need a model that returns segments.
-- `scripts/ingest_local_audio.py` indexes videos from audio files you already have, and prints the key's real spend before and after.
+- `scripts/ingest_local_audio.py` indexes audio files you already have: YouTube videos (`--youtube-channel`) or any other recording (`--collection`). It prints the key's real spend before and after.
 - A rejected faithfulness check is repeated once before the answer is hidden, because the checker samples; an answer is shown only after a pass.
 - Cost estimates are estimates. OpenRouter may report actual costs for chat and embeddings; if it does not, the app shows that the cost is unavailable instead of displaying `$0`.
 

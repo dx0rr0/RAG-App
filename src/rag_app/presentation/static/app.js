@@ -39,9 +39,11 @@ function renderVideos() {
   const videos = currentVideos(); const root = $("#videos"); root.replaceChildren();
   if (DEMO) {
     videos.filter(video => video.status === "transcribed").forEach(video => {
-      const link = document.createElement("a"); link.className = "video-item"; link.href = video.url; link.target = "_blank"; link.rel = "noopener noreferrer";
-      link.innerHTML = `<span class="video-meta"><strong>${escapeHtml(video.title)}</strong><small>${formatDuration(video.duration_seconds)} · YouTube ↗</small></span>`;
-      root.append(link);
+      const web = isWebUrl(video.url);
+      const item = document.createElement(web ? "a" : "div"); item.className = "video-item";
+      if (web) { item.href = video.url; item.target = "_blank"; item.rel = "noopener noreferrer"; }
+      item.innerHTML = `<span class="video-meta"><strong>${escapeHtml(video.title)}</strong><small>${formatDuration(video.duration_seconds)}${web ? " · open ↗" : ""}</small></span>`;
+      root.append(item);
     });
     return;
   }
@@ -69,7 +71,7 @@ function renderJobs(jobs = []) {
 
 function emptyState() {
   return DEMO
-    ? '<div class="empty-state"><div class="play-mark">▶</div><h2>Ask the talks anything</h2><p>Pick an example question or write your own. Every answer links to the minute of the video it comes from.</p></div>'
+    ? '<div class="empty-state"><div class="play-mark">▶</div><h2>Ask the talks anything</h2><p>Pick an example question or write your own. Every answer cites the minute of the recording it comes from.</p></div>'
     : '<div class="empty-state"><div class="play-mark">▶</div><h2>Your video library, searchable</h2><p>Add a channel, pick the videos to transcribe and approve the batch.</p></div>';
 }
 
@@ -82,7 +84,12 @@ function renderMessages() {
     const text = document.createElement("div"); text.className = "message-text"; text.textContent = message.content; bubble.append(text);
     if (message.sources?.length) {
       const list = document.createElement("div"); list.className = "sources";
-      message.sources.forEach(source => { const link = document.createElement("a"); link.href = source.url + (source.timestamp_seconds != null ? `&t=${source.timestamp_seconds}s` : ""); link.target = "_blank"; link.rel = "noopener noreferrer"; link.textContent = `[${source.id}] ${source.title}${source.timestamp_seconds != null ? ` · ${formatDuration(source.timestamp_seconds)}` : ""}`; list.append(link); });
+      message.sources.forEach(source => {
+        // Web sources open at the cited moment; local recordings (audio:…) show the timestamp only.
+        const href = sourceHref(source); const link = document.createElement(href ? "a" : "span");
+        if (href) { link.href = href; link.target = "_blank"; link.rel = "noopener noreferrer"; }
+        link.textContent = `[${source.id}] ${source.title}${source.timestamp_seconds != null ? ` · ${formatDuration(source.timestamp_seconds)}` : ""}`; list.append(link);
+      });
       bubble.append(list);
     }
     const verified = message.verified ? " · grounding verified" : "";
@@ -166,3 +173,11 @@ loadState().then(async () => {
   }
 }).catch(error => toast(error.message, true));
 if (!DEMO) window.setInterval(() => request("/api/jobs").then(payload => { renderJobs(payload.jobs); return loadState(); }).catch(() => {}), 5000);
+
+function isWebUrl(url) { return /^https?:\/\//.test(String(url || "")); }
+function sourceHref(source) {
+  if (!isWebUrl(source.url)) return null;
+  if (source.timestamp_seconds == null) return source.url;
+  const youtube = /youtube\.com\/watch|youtu\.be\//.test(source.url);
+  return source.url + (youtube ? (source.url.includes("?") ? "&" : "?") + `t=${source.timestamp_seconds}s` : `#t=${source.timestamp_seconds}`);
+}

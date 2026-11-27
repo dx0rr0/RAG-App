@@ -22,7 +22,7 @@ It was built from local audio files with `qwen/qwen3-asr-0.6b`, which returns se
 $env:RAG_TRANSCRIPTION_MODEL = "qwen/qwen3-asr-0.6b"
 $env:RAG_ASR_USD_PER_SECOND = "0.00000333"
 $env:RAG_TRANSCRIPTION_LANGUAGE = "en"
-.venv\Scripts\python.exe scripts\ingest_local_audio.py --channel-url https://www.youtube.com/@aiDotEngineer cYcYfM9Mvwo=audio\cYcYfM9Mvwo.mp3 bFcob2p6u3A=audio\bFcob2p6u3A.mp3 1S4hx3wgvBE=audio\1S4hx3wgvBE.mp3
+.venv\Scripts\python.exe scripts\ingest_local_audio.py --youtube-channel https://www.youtube.com/@aiDotEngineer cYcYfM9Mvwo=audio\cYcYfM9Mvwo.mp3 bFcob2p6u3A=audio\bFcob2p6u3A.mp3 1S4hx3wgvBE=audio\1S4hx3wgvBE.mp3
 ```
 
 Transcribing and embedding the 58 minutes cost $0.012, as reported by OpenRouter. Then copy `data/rag_app.sqlite3` to `demo/rag_demo.sqlite3` and delete its rows in `conversations`, `messages` and `jobs`.
@@ -37,6 +37,12 @@ Hugging Face now needs a PRO subscription for Docker Spaces, so the demo runs as
 .venv\Scripts\python.exe scripts\build_deploy.py ..\video-rag-demo
 ```
 
-Push that folder to a private GitHub repo, create a Web Service from it on Render (it reads `render.yaml`: Docker, free plan, health check on `/health`) and set `OPENROUTER_API_KEY` in its environment. Use a key with a credit limit. Free services sleep after 15 minutes without traffic and take up to a minute to wake.
+The first time, push that folder to a private GitHub repo and create a Web Service from it on Render (it reads `render.yaml`: Docker, free plan, health check on `/health`) and set `OPENROUTER_API_KEY` in its environment. Use a key with a credit limit. Free services sleep after 15 minutes without traffic and take up to a minute to wake.
+
+After that, one command redeploys: it rebuilds the folder, commits it with the RAG-App commit it came from, and pushes; Render redeploys on every push to `main`.
+
+```powershell
+.venv\Scripts\python.exe scripts\build_deploy.py ..\video-rag-demo --push
+```
 
 To run the demo image locally: `docker build -t video-rag-demo .` and `docker run --env-file .env -p 7860:7860 video-rag-demo`.
