@@ -4,7 +4,7 @@
 
 Video RAG is a local web app and MCP server for discovering channel videos, explicitly approving transcription jobs, and chatting with source-cited transcripts. Application data lives in SQLite; all transcription, embedding, and chat inference runs remotely through OpenRouter.
 
-**Live demo:** three AI Engineer talks, read-only, with usage limits. How it is built and deployed: [demo/README.md](demo/README.md).
+**Live demo: <https://video-rag-demo.onrender.com>** (three AI Engineer talks, read-only, with usage limits; the free host sleeps when idle, so the first load can take up to a minute). How it is built and deployed: [demo/README.md](demo/README.md).
 
 ## Features
 
