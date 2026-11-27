@@ -29,13 +29,14 @@ Transcribing and embedding the 58 minutes cost $0.012, as reported by OpenRouter
 
 `microsoft/mai-transcribe-2` was tried first ($0.10 per hour of audio): its transcripts are as good, but it returns the whole file as one segment, so citations would have no timestamp.
 
-## Deploying to a Hugging Face Space
+## Deploying to Render
+
+Hugging Face now needs a PRO subscription for Docker Spaces, so the demo runs as a free Docker web service on Render, built from a private repo:
 
 ```powershell
-.venv\Scripts\python.exe scripts\build_space.py ..\video-rag-space
-hf upload <user>/video-rag ..\video-rag-space --repo-type space
+.venv\Scripts\python.exe scripts\build_deploy.py ..\video-rag-demo
 ```
 
-Then, in the Space settings, add the secret `OPENROUTER_API_KEY`. Use a key with a credit limit.
+Push that folder to a private GitHub repo, create a Web Service from it on Render (it reads `render.yaml`: Docker, free plan, health check on `/health`) and set `OPENROUTER_API_KEY` in its environment. Use a key with a credit limit. Free services sleep after 15 minutes without traffic and take up to a minute to wake.
 
 To run the demo image locally: `docker build -t video-rag-demo .` and `docker run --env-file .env -p 7860:7860 video-rag-demo`.

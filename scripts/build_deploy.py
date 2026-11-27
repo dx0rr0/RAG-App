@@ -1,11 +1,11 @@
-"""Assemble the folder for the Hugging Face Space that hosts the public demo.
+"""Assemble the folder that hosts the public demo (a private repo that Render deploys).
 
-    python scripts/build_space.py ../video-rag-space
+    python scripts/build_deploy.py ../video-rag-demo
 
 The folder gets the Dockerfile, the app's source, the prebuilt demo library
-(demo/rag_demo.sqlite3) and a README whose front matter tells Hugging Face to build a
-Docker Space on port 7860. Upload it with `hf upload <user>/<space> <folder> --repo-type space`.
-The OpenRouter key is never copied: set it as the Space secret OPENROUTER_API_KEY.
+(demo/rag_demo.sqlite3), a README and a render.yaml for a free Docker web service. Keep that
+repo private: the library holds full transcripts of other people's talks. The OpenRouter key is
+never copied: set OPENROUTER_API_KEY in the host's environment settings.
 """
 
 import shutil
@@ -16,24 +16,22 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 DEMO_DB = ROOT / "demo" / "rag_demo.sqlite3"
 
-SPACE_README = """---
-title: Video RAG
-emoji: ▶️
-colorFrom: green
-colorTo: gray
-sdk: docker
-app_port: 7860
-pinned: false
-short_description: Ask AI Engineer talks; answers cite the exact minute.
----
+README = """# Video RAG: public demo
 
-# Video RAG: public demo
+Deployment copy of https://github.com/dx0rr0/RAG-App with the demo library. Chat over three talks
+from the AI Engineer YouTube channel; ingestion is turned off (RAG_DEMO_MODE). See demo/README.md
+in the source repo for how the library was built.
+"""
 
-Chat over three talks from the AI Engineer YouTube channel. Retrieval is hybrid (BM25 and
-BGE-M3 embeddings fused with RRF); every claim cites a source, citations are validated and a
-second model call checks that the answer is supported. Ingestion is turned off in this demo.
-
-Source code: https://github.com/dx0rr0/RAG-App
+RENDER_YAML = """services:
+  - type: web
+    name: video-rag-demo
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: OPENROUTER_API_KEY
+        sync: false
 """
 
 
@@ -57,8 +55,9 @@ def main():
     shutil.copytree(ROOT / "src", out / "src", ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
     (out / "demo").mkdir(exist_ok=True)
     shutil.copy2(DEMO_DB, out / "demo" / "rag_demo.sqlite3")
-    (out / "README.md").write_text(SPACE_README, encoding="utf-8")
-    print(f"Space folder ready: {out}")
+    (out / "README.md").write_text(README, encoding="utf-8")
+    (out / "render.yaml").write_text(RENDER_YAML, encoding="utf-8")
+    print(f"Deploy folder ready: {out}")
 
 
 if __name__ == "__main__":
