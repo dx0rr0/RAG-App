@@ -75,7 +75,7 @@ function emptyState() {
     : '<div class="empty-state"><div class="play-mark">▶</div><h2>Your video library, searchable</h2><p>Add a channel, pick the videos to transcribe and approve the batch.</p></div>';
 }
 
-// Demo: once a conversation starts, clicking into the empty composer offers the example questions not asked yet.
+// Demo: once a conversation starts, clicking the empty composer offers the example questions not asked yet.
 function unaskedExamples() {
   const asked = new Set(state.messages.filter(m => m.role === "user").map(m => m.content.trim()));
   return [...$("#example-questions").content.querySelectorAll(".example")].map(b => b.textContent.trim()).filter(q => !asked.has(q));
@@ -88,8 +88,9 @@ function fillExamplesMenu() {
 }
 if (DEMO) {
   const input = $("#question"); const menu = $("#examples-menu");
-  const update = () => { menu.hidden = !(state.messages.length && !input.value.trim() && document.activeElement === input && fillExamplesMenu()); };
-  input.addEventListener("focus", update); input.addEventListener("click", update); input.addEventListener("input", update);
+  // Opens only on a click: the input also gets focus after every answer, and the list must not cover it.
+  input.addEventListener("click", () => { menu.hidden = !(state.messages.length && !input.value.trim() && fillExamplesMenu()); });
+  input.addEventListener("input", () => { if (input.value.trim()) menu.hidden = true; });
   input.addEventListener("blur", () => setTimeout(() => { menu.hidden = true; }, 150));
   menu.addEventListener("mousedown", event => event.preventDefault());
   menu.addEventListener("click", event => { if (event.target.closest(".menu-close")) menu.hidden = true; });
