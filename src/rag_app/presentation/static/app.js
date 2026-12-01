@@ -71,8 +71,28 @@ function renderJobs(jobs = []) {
 
 function emptyState() {
   return DEMO
-    ? '<div class="empty-state"><div class="play-mark">▶</div><h2>Ask the talks anything</h2><p>Pick an example question or write your own. Every answer cites the minute of the recording it comes from.</p></div>'
+    ? `<div class="empty-state wide"><div class="play-mark">▶</div><h2>Ask the talks anything</h2><p>Start with one of these or write your own.</p><div class="example-grid">${$("#example-questions").innerHTML}</div></div>`
     : '<div class="empty-state"><div class="play-mark">▶</div><h2>Your video library, searchable</h2><p>Add a channel, pick the videos to transcribe and approve the batch.</p></div>';
+}
+
+// Demo: once a conversation starts, clicking into the empty composer offers the example questions not asked yet.
+function unaskedExamples() {
+  const asked = new Set(state.messages.filter(m => m.role === "user").map(m => m.content.trim()));
+  return [...$("#example-questions").content.querySelectorAll(".example")].map(b => b.textContent.trim()).filter(q => !asked.has(q));
+}
+function fillExamplesMenu() {
+  const left = unaskedExamples();
+  $("#examples-menu").innerHTML = '<div class="menu-head"><p class="eyebrow">EXAMPLE QUESTIONS</p><button class="menu-close" type="button" aria-label="Close suggestions">×</button></div>'
+    + left.map(q => `<button class="example menu-item" type="button">${escapeHtml(q)}</button>`).join("");
+  return left.length > 0;
+}
+if (DEMO) {
+  const input = $("#question"); const menu = $("#examples-menu");
+  const update = () => { menu.hidden = !(state.messages.length && !input.value.trim() && document.activeElement === input && fillExamplesMenu()); };
+  input.addEventListener("focus", update); input.addEventListener("click", update); input.addEventListener("input", update);
+  input.addEventListener("blur", () => setTimeout(() => { menu.hidden = true; }, 150));
+  menu.addEventListener("mousedown", event => event.preventDefault());
+  menu.addEventListener("click", event => { if (event.target.closest(".menu-close")) menu.hidden = true; });
 }
 
 function renderMessages() {
@@ -152,7 +172,8 @@ $("#chat-form").addEventListener("submit", async event => {
   finally { state.pending = false; renderMessages(); send.disabled = false; input.focus(); }
 });
 
-document.querySelectorAll(".example").forEach(button => button.addEventListener("click", () => { $("#question").value = button.textContent; $("#chat-form").requestSubmit(); }));
+// Delegated: the example buttons are drawn inside the chat's empty state and the composer's menu.
+document.addEventListener("click", event => { const button = event.target.closest(".example"); if (!button) return; $("#question").value = button.textContent; $("#chat-form").requestSubmit(); });
 $("#new-chat").addEventListener("click", () => { state.conversationId = null; state.messages = []; localStorage.removeItem("ragConversationId"); renderMessages(); });
 $("#question").addEventListener("keydown", event => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); $("#chat-form").requestSubmit(); } });
 

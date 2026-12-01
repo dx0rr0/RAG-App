@@ -4,8 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Video RAG{% if demo %} · Demo{% endif %}</title>
-  <link rel="stylesheet" href="/static/app.css">
+  <link rel="stylesheet" href="/static/app.css?v=2">
 </head>
+{% set examples = ["Why did Cloudflare decide to train its own models?", "What does Jason Liu mean by \"execution is free\"?", "Why does Justin McCarthy say to stop building software factories?", "What did the speakers say about Kubernetes pricing?"] %}
 <body data-demo="{{ 'true' if demo else 'false' }}">
   <header class="topbar">
     <a class="brand" href="/" aria-label="Video RAG">▶ <span>Video RAG</span></a>
@@ -18,29 +19,9 @@
   <main class="layout">
     <aside class="library panel">
       {% if demo %}
-      <section class="demo-box">
-        <p class="eyebrow">ABOUT THIS DEMO</p>
-        <h1>Ask the AI Engineer talks</h1>
-        <p class="demo-text">Video RAG turns any YouTube channel, podcast or audio recording into a library you can question. This demo indexes recent talks from the <a href="https://www.youtube.com/@aiDotEngineer" target="_blank" rel="noopener noreferrer">AI Engineer</a> channel. Answers come only from what the speakers said, cite the exact minute, and say so when the talks don't cover a question.</p>
-        <ul class="demo-facts">
-          <li><strong>Retrieval:</strong> BM25 + BGE-M3 embeddings, fused with RRF</li>
-          <li><strong>Grounding:</strong> every claim cites a source; citations are validated and a second model call checks faithfulness</li>
-          <li><strong>Read-only:</strong> adding channels or recordings and transcribing are turned off here</li>
-          <li><strong>Limits:</strong> {{ limiter.per_ip_per_hour }} questions per hour per visitor</li>
-        </ul>
-      </section>
-      <section class="selection-box">
+      <section class="talks-box">
         <div class="section-heading compact"><div><p class="eyebrow">INDEXED</p><h2>Talks</h2></div></div>
         <div id="videos" class="video-list"><p class="muted">Loading…</p></div>
-      </section>
-      <section class="selection-box">
-        <div class="section-heading compact"><div><p class="eyebrow">TRY</p><h2>Example questions</h2></div></div>
-        <div class="examples">
-          <button class="example" type="button">Why did Cloudflare decide to train its own models?</button>
-          <button class="example" type="button">What does Jason Liu mean by "execution is free"?</button>
-          <button class="example" type="button">Why does Justin McCarthy say to stop building software factories?</button>
-          <button class="example" type="button">What did the speakers say about Kubernetes pricing?</button>
-        </div>
       </section>
       <div id="channels" hidden></div>
       {% else %}
@@ -62,7 +43,12 @@
       {% endif %}
     </aside>
     <section class="chat panel">
-      <div class="chat-heading"><div><p class="eyebrow">{{ 'ASK THE TALKS' if demo else 'ASK YOUR LIBRARY' }}</p><h1>Talk to your videos</h1><p>Answers grounded in the transcripts, with links to the exact moment.</p></div><button id="new-chat" class="secondary">New conversation</button></div>
+      {% if demo %}
+      <div class="chat-heading"><div><p class="eyebrow">ASK THE TALKS</p><h1>Ask the AI Engineer talks</h1><p>Turn any YouTube channel, podcast or recording into a library you can question. This demo indexes recent talks from the <a href="https://www.youtube.com/@aiDotEngineer" target="_blank" rel="noopener noreferrer">AI Engineer</a> channel; every answer cites the minute it comes from.</p></div><button id="new-chat" class="secondary">New conversation</button></div>
+      <template id="example-questions">{% for q in examples %}<button class="example card" type="button">{{ q }}</button>{% endfor %}</template>
+      {% else %}
+      <div class="chat-heading"><div><p class="eyebrow">ASK YOUR LIBRARY</p><h1>Talk to your videos</h1><p>Answers grounded in the transcripts, with links to the exact moment.</p></div><button id="new-chat" class="secondary">New conversation</button></div>
+      {% endif %}
       <div class="chat-controls"{% if demo %} hidden{% endif %}>
         <label for="chat-scope">Scope</label><select id="chat-scope"><option value="all">All channels</option></select>
         {% if not demo %}
@@ -71,11 +57,11 @@
         {% endif %}
       </div>
       <div id="messages" class="messages" aria-live="polite"></div>
-      <form id="chat-form" class="composer"><label class="sr-only" for="question">Question about the videos</label><textarea id="question" rows="1" maxlength="2000" placeholder="Ask something about the videos…" required></textarea><button class="send-button" type="submit" aria-label="Send question">↑</button></form>
-      <p class="footnote">Hybrid search (BM25 + vectors, RRF) · SQLite · OpenRouter for ASR, embeddings and chat.</p>
+      <form id="chat-form" class="composer">{% if demo %}<div id="examples-menu" class="examples-menu" hidden></div>{% endif %}<label class="sr-only" for="question">Question about the videos</label><textarea id="question" rows="1" maxlength="2000" placeholder="Ask something about the videos…" required></textarea><button class="send-button" type="submit" aria-label="Send question">↑</button></form>
+      {% if demo %}<p class="footnote">Public demo · {{ limiter.per_ip_per_hour }} questions per hour per visitor</p>{% else %}<p class="footnote">Hybrid search (BM25 + vectors, RRF) · SQLite · OpenRouter for ASR, embeddings and chat.</p>{% endif %}
     </section>
   </main>
   <div id="toast" class="toast" role="status"></div>
-  <script src="/static/app.js" defer></script>
+  <script src="/static/app.js?v=2" defer></script>
 </body>
 </html>

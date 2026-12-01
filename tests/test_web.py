@@ -35,7 +35,8 @@ class DemoModeTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as root:
             with TestClient(self.make_client(root)) as client:
                 page = client.get("/")
-                self.assertIn("ABOUT THIS DEMO", page.text)
+                self.assertIn("Ask the AI Engineer talks", page.text)
+                self.assertIn("example-questions", page.text)
                 self.assertNotIn("channel-form", page.text)
                 self.assertTrue(client.get("/api/state").json()["demo"])
                 self.assertEqual(client.post("/api/channels", json={"url": "https://www.youtube.com/@x"}).status_code, 403)
