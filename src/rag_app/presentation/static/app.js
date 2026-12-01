@@ -93,7 +93,8 @@ if (DEMO) {
   input.addEventListener("input", () => { if (input.value.trim()) menu.hidden = true; });
   input.addEventListener("blur", () => setTimeout(() => { menu.hidden = true; }, 150));
   menu.addEventListener("mousedown", event => event.preventDefault());
-  menu.addEventListener("click", event => { if (event.target.closest(".menu-close")) menu.hidden = true; });
+  // Close on × and also once a question is picked, so the list never covers the answer.
+  menu.addEventListener("click", event => { if (event.target.closest(".menu-close, .example")) menu.hidden = true; });
 }
 
 function renderMessages() {
